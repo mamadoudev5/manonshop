@@ -4,7 +4,7 @@ export type Category = {
   tagline: string;
 };
 
-/** Produit tel qu'affiché dans les cartes. Sera remplacé par le modèle Prisma (module 4/6). */
+/** Produit tel qu'affiché dans les cartes (liste, accueil, produits liés). */
 export type ProductSummary = {
   id: string;
   slug: string;
@@ -15,4 +15,7 @@ export type ProductSummary = {
   oldPrice?: number;
   category: string;
   isNew?: boolean;
+  /** Adresse de la première photo, s'il y en a une. */
+  imageUrl?: string | null;
+  stock?: number;
 };

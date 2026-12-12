@@ -2,26 +2,41 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ProductCard } from "@/components/products/product-card";
 import { Container } from "@/components/ui/container";
-import { categories, demoProducts } from "@/lib/demo-data";
+import { categories } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
+import { listProducts, type SortKey } from "@/services/product.service";
 
 export const metadata: Metadata = { title: "Boutique" };
 
 type Props = {
-  searchParams: Promise<{ q?: string; categorie?: string; promo?: string }>;
+  searchParams: Promise<{ q?: string; categorie?: string; promo?: string; tri?: string; page?: string }>;
 };
 
-export default async function BoutiquePage({ searchParams }: Props) {
-  const { q, categorie, promo } = await searchParams;
-  const term = q?.trim().toLowerCase() ?? "";
+const sorts: { key: SortKey; label: string }[] = [
+  { key: "nouveautes", label: "Nouveautés" },
+  { key: "prix-asc", label: "Prix croissant" },
+  { key: "prix-desc", label: "Prix décroissant" },
+];
 
-  // Filtrage sur les données de démonstration. Sera fait par la base de données (module 6).
-  const products = demoProducts.filter(
-    (p) =>
-      (!categorie || p.category === categorie) &&
-      (!term || p.name.toLowerCase().includes(term)) &&
-      (!promo || p.oldPrice !== undefined),
-  );
+export default async function BoutiquePage({ searchParams }: Props) {
+  const { q, categorie, promo, tri, page } = await searchParams;
+  const sort = sorts.find((s) => s.key === tri)?.key ?? "nouveautes";
+
+  const { products, total, page: current, pages } = await listProducts({
+    q,
+    category: categorie,
+    promo: Boolean(promo),
+    sort,
+    page: Number(page) || 1,
+  });
+
+  const url = (overrides: Record<string, string | undefined>) => {
+    const params = new URLSearchParams();
+    const base = { q, categorie, promo, tri: sort === "nouveautes" ? undefined : sort, ...overrides };
+    for (const [key, value] of Object.entries(base)) if (value) params.set(key, value);
+    const qs = params.toString();
+    return qs ? `/boutique?${qs}` : "/boutique";
+  };
 
   const chip = (active: boolean) =>
     cn(
@@ -31,24 +46,38 @@ export default async function BoutiquePage({ searchParams }: Props) {
 
   return (
     <Container className="py-10">
-      <h1 className="text-3xl font-extrabold tracking-tight">Boutique</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">{q ? `Résultats pour « ${q} »` : "Boutique"}</h1>
+      <p className="mt-1 text-sm text-muted">{total} produit{total > 1 ? "s" : ""}</p>
 
       <nav aria-label="Filtrer par catégorie" className="mt-5 flex flex-wrap gap-2">
-        <Link href="/boutique" className={chip(!categorie && !promo)}>
+        <Link href={url({ categorie: undefined, promo: undefined, page: undefined })} className={chip(!categorie && !promo)}>
           Tout
         </Link>
         {categories.map((c) => (
-          <Link key={c.slug} href={`/boutique?categorie=${c.slug}`} className={chip(categorie === c.slug)}>
+          <Link key={c.slug} href={url({ categorie: c.slug, promo: undefined, page: undefined })} className={chip(categorie === c.slug)}>
             {c.name}
           </Link>
         ))}
-        <Link href="/boutique?promo=1" className={chip(Boolean(promo))}>
+        <Link href={url({ promo: "1", categorie: undefined, page: undefined })} className={chip(Boolean(promo))}>
           Promos
         </Link>
       </nav>
 
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-muted">Trier :</span>
+        {sorts.map((s) => (
+          <Link key={s.key} href={url({ tri: s.key === "nouveautes" ? undefined : s.key, page: undefined })} className={cn("font-semibold", sort === s.key ? "text-brand" : "text-navy hover:text-brand")}>
+            {s.label}
+          </Link>
+        ))}
+      </div>
+
       {products.length === 0 ? (
-        <p className="mt-12 text-muted">Aucun produit ne correspond à votre recherche.</p>
+        <p className="mt-12 text-muted">
+          {total === 0 && !q && !categorie && !promo
+            ? "Le catalogue se remplit : revenez très bientôt."
+            : "Aucun produit ne correspond à votre recherche."}
+        </p>
       ) : (
         <div className="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
           {products.map((p) => (
@@ -56,7 +85,14 @@ export default async function BoutiquePage({ searchParams }: Props) {
           ))}
         </div>
       )}
-      <p className="mt-8 text-xs text-muted">Aperçu : produits d&apos;exemple, le vrai catalogue arrive bientôt.</p>
+
+      {pages > 1 && (
+        <div className="mt-10 flex items-center justify-center gap-4 text-sm font-semibold">
+          {current > 1 && <Link href={url({ page: String(current - 1) })} className="text-brand hover:underline">← Précédent</Link>}
+          <span className="text-muted">Page {current} sur {pages}</span>
+          {current < pages && <Link href={url({ page: String(current + 1) })} className="text-brand hover:underline">Suivant →</Link>}
+        </div>
+      )}
     </Container>
   );
 }

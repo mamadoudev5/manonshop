@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ProductCard } from "@/components/products/product-card";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-import { categories, demoProducts } from "@/lib/demo-data";
+import { categories } from "@/lib/demo-data";
+import { latestProducts } from "@/services/product.service";
 
 const promises = [
   { title: "Paiement à la livraison", text: "Payez en recevant votre colis." },
@@ -11,8 +12,10 @@ const promises = [
   { title: "Service client", text: "Une équipe qui vous répond." },
 ];
 
-export default function HomePage() {
-  const trending = demoProducts.slice(0, 6);
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const trending = await latestProducts(6);
 
   return (
     <>
@@ -85,12 +88,15 @@ export default function HomePage() {
               Voir tout
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            {trending.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-          <p className="mt-6 text-xs text-muted">Aperçu : produits d&apos;exemple, le vrai catalogue arrive bientôt.</p>
+          {trending.length === 0 ? (
+            <p className="text-muted">Le catalogue se remplit : revenez très bientôt.</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+              {trending.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          )}
         </Container>
       </section>
 

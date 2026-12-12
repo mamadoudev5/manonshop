@@ -11,8 +11,13 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: {
+    // Photos produits envoyées depuis l'admin (réduites côté navigateur). Vercel limite de toute façon à 4,5 Mo.
+    serverActions: { bodySizeLimit: "4mb" },
+  },
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
+    // Images produits hébergées sur Vercel Blob (accès public).
+    remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
   },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
