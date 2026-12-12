@@ -1,20 +1,19 @@
 import type { Metadata } from "next";
-import { Fraunces, Inter } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const sans = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const display = Fraunces({ subsets: ["latin"], variable: "--font-fraunces" });
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://manonshop.com"),
   title: { default: "ManonShop", template: "%s | ManonShop" },
-  description: "ManonShop, la boutique en ligne au Mali. Paiement à la livraison.",
+  description: "ManonShop, gadgets et électronique au Mali. Paiement à la livraison.",
   openGraph: { siteName: "ManonShop", locale: "fr_ML", type: "website" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" className={`${sans.variable} ${display.variable}`}>
+    <html lang="fr" className={jakarta.variable}>
       <body className="font-sans">{children}</body>
     </html>
   );
