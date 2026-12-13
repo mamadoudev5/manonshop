@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { auth } from "@/lib/auth";
 import { countRecent, logEvent } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
@@ -9,6 +10,7 @@ import { clientIp } from "@/lib/request";
 import { priceCart } from "@/services/cart.service";
 import { evaluateCoupon, findCoupon, normalizeCouponCode } from "@/services/coupon.service";
 import { placeOrder } from "@/services/order.service";
+import { notifyNewOrder } from "@/services/telegram-notify.service";
 import type { CartItem } from "@/types/cart";
 import type { FormState } from "@/types/form";
 import { cartSchema, checkoutSchema } from "@/validators/order.schema";
@@ -61,6 +63,10 @@ export async function placeOrderAction(_prev: FormState, formData: FormData): Pr
 
   const result = await placeOrder(parsed.data, userId);
   if (!result.ok) return { error: result.message, values };
+
+  // Notification Telegram après la réponse au client : un souci Telegram ne bloque jamais la commande.
+  const createdOrderNumber = result.orderNumber;
+  after(() => notifyNewOrder(createdOrderNumber));
 
   // Permet à ce navigateur (et à lui seul) de revoir la confirmation, même sans compte.
   (await cookies()).set("ms_last_order", result.orderNumber, {

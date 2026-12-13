@@ -1,0 +1,37 @@
+import { prisma } from "@/lib/prisma";
+import { escapeHtml, isTelegramConfigured, sendMessage } from "@/lib/telegram";
+import { loadOrder, orderKeyboard, orderText } from "@/services/telegram-format";
+
+async function activeAdmins() {
+  return prisma.telegramAdmin.findMany({ where: { isActive: true }, select: { chatId: true } });
+}
+
+/** Envoie la nouvelle commande à tous les admins. Ne lève jamais d'erreur : la commande est déjà enregistrée. */
+export async function notifyNewOrder(orderNumber: string): Promise<void> {
+  if (!isTelegramConfigured()) return;
+  try {
+    const order = await loadOrder(orderNumber);
+    if (!order) return;
+    const text = `🛒 <b>Nouvelle commande</b>\n\n${orderText(order)}`;
+    const keyboard = orderKeyboard(order.orderNumber, order.status);
+    let firstId: number | null = null;
+    for (const admin of await activeAdmins()) {
+      const sent = await sendMessage(admin.chatId, text, keyboard);
+      if (sent && firstId === null) firstId = sent.message_id;
+    }
+    if (firstId !== null) await prisma.order.update({ where: { id: order.id }, data: { telegramMessageId: firstId } });
+  } catch (error) {
+    console.error("[telegram] notifyNewOrder", error instanceof Error ? error.message : error);
+  }
+}
+
+export async function notifyCustomerCancelled(orderNumber: string): Promise<void> {
+  if (!isTelegramConfigured()) return;
+  try {
+    for (const admin of await activeAdmins()) {
+      await sendMessage(admin.chatId, `❌ Le client a annulé la commande <b>${escapeHtml(orderNumber)}</b>. Le stock a été remis en vente.`);
+    }
+  } catch (error) {
+    console.error("[telegram] notifyCustomerCancelled", error instanceof Error ? error.message : error);
+  }
+}
