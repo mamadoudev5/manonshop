@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { ProductCard } from "@/components/products/product-card";
 import { Container } from "@/components/ui/container";
 import { formatFCFA } from "@/lib/utils";
@@ -76,13 +77,8 @@ export default async function ProductPage({ params }: Props) {
           </p>
           <p className={`mt-3 text-sm font-semibold ${stockLabel.className}`}>{stockLabel.text}</p>
 
-          <button
-            disabled
-            className="mt-6 w-full cursor-not-allowed rounded-xl bg-brand/40 px-6 py-4 text-sm font-bold text-white sm:w-auto"
-          >
-            Ajout au panier : bientôt disponible
-          </button>
-          <p className="mt-2 text-xs text-muted">Paiement à la livraison. Le panier arrive avec le prochain module.</p>
+          <AddToCartButton productId={product.id} stock={product.stock} />
+          <p className="mt-3 text-xs text-muted">Paiement en espèces à la livraison.</p>
 
           {product.description && (
             <div className="mt-8">

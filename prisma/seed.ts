@@ -59,6 +59,15 @@ async function main() {
     await prisma.siteSetting.upsert({ where: { key: s.key }, update: {}, create: s });
   }
 
+    // Zones de livraison : valeurs de DÉPART à ajuster (Prisma Studio : npx prisma studio).
+  const zones = [
+    { name: "Bamako", fee: 1500 },
+    { name: "Hors Bamako", fee: 3000 },
+  ];
+  for (const zone of zones) {
+    await prisma.deliveryZone.upsert({ where: { name: zone.name }, update: {}, create: zone });
+  }
+
   console.log("Seed terminé.");
 }
 

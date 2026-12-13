@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Container } from "@/components/ui/container";
-import { BagIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon } from "@/components/ui/icons";
+import { CartBadge } from "@/components/cart/cart-badge";
+import { HeartIcon, MenuIcon, SearchIcon, UserIcon } from "@/components/ui/icons";
 import { categories } from "@/lib/demo-data";
 
 const iconLink =
@@ -48,9 +49,7 @@ export function Header() {
           <Link href="/favoris" aria-label="Mes favoris" className={iconLink}>
             <HeartIcon />
           </Link>
-          <Link href="/panier" aria-label="Mon panier" className={iconLink}>
-            <BagIcon />
-          </Link>
+         <CartBadge className={iconLink} />
         </nav>
       </Container>
 
