@@ -38,6 +38,9 @@ export default async function ConfirmationPage() {
         </ul>
         <div className="mt-4 space-y-1 text-sm">
           <p className="flex justify-between"><span className="text-muted">Sous-total</span><span>{formatFCFA(order.subtotal)}</span></p>
+          {order.discountTotal > 0 && (
+            <p className="flex justify-between text-emerald-600"><span>Réduction{order.couponCode ? ` (${order.couponCode})` : ""}</span><span>-{formatFCFA(order.discountTotal)}</span></p>
+          )}
           <p className="flex justify-between"><span className="text-muted">Livraison</span><span>{order.deliveryFee === 0 ? "Offerte" : formatFCFA(order.deliveryFee)}</span></p>
           <p className="flex justify-between pt-2 text-lg font-extrabold text-navy"><span>À payer à la livraison</span><span>{formatFCFA(order.total)}</span></p>
         </div>

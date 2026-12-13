@@ -19,6 +19,7 @@ export const checkoutSchema = z.object({
   neighborhood: z.string().trim().max(80, "80 caractères maximum.").nullable(),
   details: z.string().trim().min(5, "Précisez l'adresse (rue, repère).").max(200, "200 caractères maximum."),
   notes: z.string().trim().max(500, "500 caractères maximum.").nullable(),
+  couponCode: z.string().trim().toUpperCase().max(40, "Code trop long.").nullable(),
   cart: z
     .string()
     .transform((value, ctx) => {

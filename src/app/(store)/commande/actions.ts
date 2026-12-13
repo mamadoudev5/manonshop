@@ -3,10 +3,15 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { countRecent, logEvent } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
+import { clientIp } from "@/lib/request";
+import { priceCart } from "@/services/cart.service";
+import { evaluateCoupon, findCoupon, normalizeCouponCode } from "@/services/coupon.service";
 import { placeOrder } from "@/services/order.service";
+import type { CartItem } from "@/types/cart";
 import type { FormState } from "@/types/form";
-import { checkoutSchema } from "@/validators/order.schema";
+import { cartSchema, checkoutSchema } from "@/validators/order.schema";
 
 const text = (formData: FormData, key: string) => {
   const value = formData.get(key);
@@ -23,6 +28,7 @@ export async function placeOrderAction(_prev: FormState, formData: FormData): Pr
     neighborhood: text(formData, "neighborhood"),
     details: text(formData, "details"),
     notes: text(formData, "notes"),
+    couponCode: text(formData, "couponCode"),
   };
 
   const parsed = checkoutSchema.safeParse({
@@ -34,13 +40,14 @@ export async function placeOrderAction(_prev: FormState, formData: FormData): Pr
     neighborhood: orNull(values.neighborhood ?? ""),
     details: values.details,
     notes: orNull(values.notes ?? ""),
+    couponCode: orNull(values.couponCode ?? ""),
     cart: text(formData, "cart"),
   });
   if (!parsed.success) {
     const fieldErrors = parsed.error.flatten().fieldErrors;
     return {
       fieldErrors,
-      error: fieldErrors.cart?.[0] ?? fieldErrors.idempotencyKey?.[0],
+      error: fieldErrors.cart?.[0] ?? fieldErrors.idempotencyKey?.[0] ?? fieldErrors.couponCode?.[0],
       values,
     };
   }
@@ -64,4 +71,30 @@ export async function placeOrderAction(_prev: FormState, formData: FormData): Pr
     path: "/commande",
   });
   redirect("/commande/confirmation");
+}
+
+/** Aperçu d'un code promo sur le panier. La vraie vérification est refaite au moment de la commande. */
+export async function checkCouponAction(
+  items: CartItem[],
+  code: string,
+): Promise<{ ok: true; code: string; discount: number } | { ok: false; message: string }> {
+  const cart = cartSchema.safeParse(items);
+  const clean = normalizeCouponCode(code);
+  if (!cart.success || clean === "" || clean.length > 40) return { ok: false, message: "Code promo invalide." };
+
+  // Limite anti-devinette : 20 essais par 10 minutes et par visiteur.
+  const ip = await clientIp();
+  if ((await countRecent("coupon_check", ip, 10 * 60 * 1000)) >= 20) {
+    return { ok: false, message: "Trop d'essais. Réessayez dans quelques minutes." };
+  }
+  await logEvent({ action: "coupon_check", entity: "ip", entityId: ip });
+
+  const { lines } = await priceCart(cart.data);
+  const subtotal = cart.data.reduce((sum, item) => {
+    const line = lines.find((l) => l.productId === item.productId);
+    return line ? sum + line.unitPrice * Math.min(item.quantity, line.stock) : sum;
+  }, 0);
+
+  const result = evaluateCoupon(await findCoupon(clean), subtotal);
+  return result.ok ? { ok: true, code: clean, discount: result.discount } : result;
 }

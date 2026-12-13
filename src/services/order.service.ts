@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { countRecent, logEvent } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
+import { evaluateCoupon } from "@/services/coupon.service";
 import type { CheckoutInput } from "@/validators/order.schema";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -87,8 +88,28 @@ export async function placeOrder(input: CheckoutInput, userId: string | null): P
             items.push({ productId: product.id, name: product.name, unitPrice: product.price, quantity, lineTotal });
           }
 
-          const deliveryFee = zone.freeAbove !== null && subtotal >= zone.freeAbove ? 0 : zone.fee;
-          const total = subtotal + deliveryFee;
+          // Code promo : revérifié ici, dans la transaction, avec le vrai sous-total.
+          let discount = 0;
+          let couponId: string | null = null;
+          let couponCode: string | null = null;
+          if (input.couponCode) {
+            const coupon = await tx.coupon.findUnique({ where: { code: input.couponCode } });
+            const check = evaluateCoupon(coupon, subtotal);
+            if (!coupon || !check.ok) throw new OrderError(check.ok ? "Code promo invalide." : check.message);
+            // Réservation du code : ne réussit que si personne ne l'a utilisé entre-temps.
+            const claimed = await tx.coupon.updateMany({
+              where: { id: coupon.id, usedCount: coupon.usedCount },
+              data: { usedCount: { increment: 1 } },
+            });
+            if (claimed.count !== 1) throw new OrderError("Ce code promo vient d'être utilisé. Réessayez.");
+            discount = check.discount;
+            couponId = coupon.id;
+            couponCode = coupon.code;
+          }
+
+          const afterDiscount = subtotal - discount;
+          const deliveryFee = zone.freeAbove !== null && afterDiscount >= zone.freeAbove ? 0 : zone.fee;
+          const total = afterDiscount + deliveryFee;
 
           return tx.order.create({
             data: {
@@ -97,8 +118,11 @@ export async function placeOrder(input: CheckoutInput, userId: string | null): P
               userId,
               paymentMethod: "CASH_ON_DELIVERY",
               subtotal,
+              discountTotal: discount,
               deliveryFee,
               total,
+              couponId,
+              couponCode,
               deliveryZoneId: zone.id,
               customerName: input.customerName,
               customerPhone: input.customerPhone,

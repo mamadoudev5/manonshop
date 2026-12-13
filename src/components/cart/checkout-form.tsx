@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { placeOrderAction } from "@/app/(store)/commande/actions";
+import { checkCouponAction, placeOrderAction } from "@/app/(store)/commande/actions";
 import { FormMessage, inputClass, SubmitButton, TextField } from "@/components/ui/form";
 import { useCartPricing } from "@/hooks/use-cart-pricing";
 import { formatFCFA } from "@/lib/utils";
@@ -20,6 +20,31 @@ export function CheckoutForm({ zones, idempotencyKey, defaults, loggedIn }: Prop
   const { items, lines, subtotal, loading, failed, hasUnavailable } = useCartPricing();
   const [zoneId, setZoneId] = useState(state?.values?.deliveryZoneId ?? "");
 
+  const [couponInput, setCouponInput] = useState(state?.values?.couponCode ?? "");
+  const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [couponMessage, setCouponMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [checking, setChecking] = useState(false);
+
+  async function applyCoupon() {
+    if (couponInput.trim() === "" || checking) return;
+    setChecking(true);
+    setCouponMessage(null);
+    try {
+      const result = await checkCouponAction(items, couponInput);
+      if (result.ok) {
+        setCoupon({ code: result.code, discount: result.discount });
+        setCouponMessage({ ok: true, text: `Code ${result.code} appliqué : -${formatFCFA(result.discount)}.` });
+      } else {
+        setCoupon(null);
+        setCouponMessage({ ok: false, text: result.message });
+      }
+    } catch {
+      setCouponMessage({ ok: false, text: "Vérification impossible. Réessayez." });
+    } finally {
+      setChecking(false);
+    }
+  }
+
   const fe = state?.fieldErrors;
   const v = state?.values ?? {
     customerName: defaults.name,
@@ -30,8 +55,10 @@ export function CheckoutForm({ zones, idempotencyKey, defaults, loggedIn }: Prop
     notes: "",
   };
 
+  const discount = coupon ? Math.min(coupon.discount, subtotal) : 0;
+  const afterDiscount = subtotal - discount;
   const zone = zones.find((z) => z.id === zoneId);
-  const fee = zone ? (zone.freeAbove !== null && subtotal >= zone.freeAbove ? 0 : zone.fee) : null;
+  const fee = zone ? (zone.freeAbove !== null && afterDiscount >= zone.freeAbove ? 0 : zone.fee) : null;
 
   if (items.length === 0) {
     return (
@@ -48,6 +75,7 @@ export function CheckoutForm({ zones, idempotencyKey, defaults, loggedIn }: Prop
     <form action={action} className="grid gap-8 lg:grid-cols-[1fr_360px]">
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="cart" value={JSON.stringify(items)} />
+      <input type="hidden" name="couponCode" value={coupon?.code ?? ""} />
 
       <div className="space-y-5 rounded-3xl border border-line bg-white p-6 sm:p-8">
         <FormMessage error={state?.error} />
@@ -104,15 +132,53 @@ export function CheckoutForm({ zones, idempotencyKey, defaults, loggedIn }: Prop
             ))}
           </ul>
         )}
+
+        <div>
+          <label htmlFor="coupon-input" className="mb-1.5 block text-sm font-semibold text-navy">Code promo (facultatif)</label>
+          <div className="flex gap-2">
+            <input
+              id="coupon-input"
+              value={couponInput}
+              onChange={(e) => {
+                setCouponInput(e.target.value);
+                setCoupon(null);
+                setCouponMessage(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void applyCoupon();
+                }
+              }}
+              autoCapitalize="characters"
+              className={inputClass}
+            />
+            <button
+              type="button"
+              onClick={() => void applyCoupon()}
+              disabled={checking || couponInput.trim() === ""}
+              className="shrink-0 rounded-xl border border-brand px-4 text-sm font-bold text-brand hover:bg-white disabled:opacity-50"
+            >
+              {checking ? "…" : "Appliquer"}
+            </button>
+          </div>
+          {couponMessage && (
+            <p className={`mt-1 text-xs ${couponMessage.ok ? "text-emerald-600" : "text-red-600"}`}>{couponMessage.text}</p>
+          )}
+        </div>
+
         <div className="space-y-1 border-t border-line pt-3 text-sm">
           <p className="flex justify-between"><span className="text-muted">Sous-total</span><span>{formatFCFA(subtotal)}</span></p>
+          {discount > 0 && (
+            <p className="flex justify-between text-emerald-600"><span>Réduction</span><span>-{formatFCFA(discount)}</span></p>
+          )}
           <p className="flex justify-between">
             <span className="text-muted">Livraison</span>
             <span>{fee === null ? "Choisissez une zone" : fee === 0 ? "Offerte" : formatFCFA(fee)}</span>
           </p>
           <p className="flex justify-between pt-2 text-base font-extrabold text-navy">
             <span>Total à payer</span>
-            <span>{formatFCFA(subtotal + (fee ?? 0))}</span>
+            <span>{formatFCFA(afterDiscount + (fee ?? 0))}</span>
           </p>
         </div>
         <p className="text-xs text-muted">Paiement en espèces à la livraison. Le montant final est recalculé par le serveur.</p>

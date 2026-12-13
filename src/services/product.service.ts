@@ -257,3 +257,14 @@ export async function makeMainImage(productId: string, imageId: string) {
   if (!first) return;
   await prisma.productImage.updateMany({ where: { id: imageId, productId }, data: { position: first.position - 1 } });
 }
+
+/** Produits visibles pour une liste d'identifiants, dans le même ordre (pour les favoris). */
+export async function productsByIds(ids: string[]): Promise<ProductSummary[]> {
+  if (ids.length === 0) return [];
+  const rows = await prisma.product.findMany({ where: { id: { in: ids }, isActive: true }, select: cardSelect });
+  const byId = new Map(rows.map((row) => [row.id, toSummary(row)]));
+  return ids.flatMap((id) => {
+    const product = byId.get(id);
+    return product ? [product] : [];
+  });
+}

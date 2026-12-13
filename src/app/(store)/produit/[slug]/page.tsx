@@ -3,9 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
+import { FavoriteButton } from "@/components/products/favorite-button";
 import { ProductCard } from "@/components/products/product-card";
 import { Container } from "@/components/ui/container";
+import { auth } from "@/lib/auth";
 import { formatFCFA } from "@/lib/utils";
+import { isFavorite } from "@/services/favorite.service";
 import { getProductBySlug, relatedProducts } from "@/services/product.service";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -25,7 +28,11 @@ export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
-  const related = await relatedProducts(product.category.id, product.id);
+  const session = await auth();
+  const [related, favorite] = await Promise.all([
+    relatedProducts(product.category.id, product.id),
+    session?.user?.id ? isFavorite(session.user.id, product.id) : Promise.resolve(false),
+  ]);
   const [main, ...others] = product.images;
   const onSale = product.compareAtPrice !== null && product.compareAtPrice > product.price;
   const discount = onSale && product.compareAtPrice ? Math.round((1 - product.price / product.compareAtPrice) * 100) : 0;
@@ -65,7 +72,10 @@ export default async function ProductPage({ params }: Props) {
         </div>
 
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-navy">{product.name}</h1>
+          <div className="flex items-start justify-between gap-4">
+            <h1 className="text-3xl font-extrabold tracking-tight text-navy">{product.name}</h1>
+            <FavoriteButton productId={product.id} slug={product.slug} isFavorite={favorite} />
+          </div>
           <p className="mt-4 flex flex-wrap items-baseline gap-3">
             <span className="text-3xl font-extrabold text-brand">{formatFCFA(product.price)}</span>
             {onSale && product.compareAtPrice && (
