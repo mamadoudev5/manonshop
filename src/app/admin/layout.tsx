@@ -21,6 +21,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <Link href="/admin/produits" className={link}>Produits</Link>
               {isAdmin && <Link href="/admin/coupons" className={link}>Coupons</Link>}
               {isAdmin && <Link href="/admin/livraison" className={link}>Livraison</Link>}
+              {isAdmin && <Link href="/admin/categories" className={link}>Catégories</Link>}
+              {hasRole(user.role, "SUPER_ADMIN") && <Link href="/admin/utilisateurs" className={link}>Utilisateurs</Link>}
             </nav>
           </div>
           <div className="flex items-center gap-4 text-sm">

@@ -48,3 +48,15 @@ export const zoneSchema = z.object({
   freeAbove: optionalInt("Gratuit à partir de", 1, 100_000_000),
   estimatedDays: z.string().trim().max(40, "40 caractères maximum.").transform((s) => (s === "" ? null : s)),
 });
+
+export const categorySchema = z.object({
+  name: z.string().trim().min(2, "Nom trop court.").max(60, "60 caractères maximum."),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(2, "Adresse trop courte.")
+    .max(60)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Adresse : lettres minuscules, chiffres et tirets."),
+  position: int("Position", 0, 9999),
+});
