@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/site";
 
-const base = (process.env.SITE_URL ?? "https://manonshop.com").replace(/\/$/, "");
+const base = SITE_URL;
 
 export default function robots(): MetadataRoute.Robots {
   return {

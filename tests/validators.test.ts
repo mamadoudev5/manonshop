@@ -37,6 +37,8 @@ describe("commande", () => {
     expect(cartSchema.safeParse([{ productId: "p1", quantity: 1.5 }]).success).toBe(false);
     const tooMany = Array.from({ length: 21 }, (_, i) => ({ productId: `p${i}`, quantity: 1 }));
     expect(cartSchema.safeParse(tooMany).success).toBe(false);
+    const huge = JSON.stringify(Array.from({ length: 500 }, (_, i) => ({ productId: `p${i}`, quantity: 1 })));
+    expect(checkoutSchema.safeParse({ ...validCheckout, cart: huge }).success).toBe(false);
   });
 
   it("ne fait pas confiance à un prix envoyé par le client", () => {

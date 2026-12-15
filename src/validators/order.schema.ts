@@ -22,6 +22,7 @@ export const checkoutSchema = z.object({
   couponCode: z.string().trim().toUpperCase().max(40, "Code trop long.").nullable(),
   cart: z
     .string()
+    .max(4000, "Panier invalide.")
     .transform((value, ctx) => {
       try {
         return JSON.parse(value) as unknown;

@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
 import { categories } from "@/lib/demo-data";
+import { SITE_URL } from "@/lib/site";
 import { prisma } from "@/lib/prisma";
 
 // Régénéré toutes les heures : les nouveaux produits apparaissent sans redéploiement.
 export const revalidate = 3600;
 
-const base = (process.env.SITE_URL ?? "https://manonshop.com").replace(/\/$/, "");
+const base = SITE_URL;).replace(/\/$/, "");
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: MetadataRoute.Sitemap = [
