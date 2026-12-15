@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/lib/auth";
 import { countRecent, logEvent } from "@/lib/audit";
 import { isEmailConfigured, sendEmail } from "@/lib/email";
+import { clientIp } from "@/lib/request";
 import { safeRedirect } from "@/lib/safe-redirect";
 import {
   createPasswordResetToken,
@@ -64,6 +65,16 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
       values: { name: raw.name, email: raw.email },
     };
   }
+
+  // Anti-spam : 5 créations de compte par heure et par adresse IP.
+  const ip = await clientIp();
+  if ((await countRecent("register_attempt", ip, 60 * 60 * 1000)) >= 5) {
+    return {
+      error: "Trop de créations de compte depuis votre connexion. Réessayez dans une heure.",
+      values: { name: raw.name, email: raw.email },
+    };
+  }
+  await logEvent({ action: "register_attempt", entity: "ip", entityId: ip });
 
   const result = await registerUser(parsed.data);
   if (!result.ok) {
