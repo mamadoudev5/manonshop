@@ -6,12 +6,17 @@ import { prisma } from "@/lib/prisma";
 // Régénéré toutes les heures : les nouveaux produits apparaissent sans redéploiement.
 export const revalidate = 3600;
 
-const base = SITE_URL;).replace(/\/$/, "");
+const base = SITE_URL;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: MetadataRoute.Sitemap = [
     { url: `${base}/`, changeFrequency: "daily", priority: 1 },
     { url: `${base}/boutique`, changeFrequency: "daily", priority: 0.9 },
+    ...["a-propos", "faq", "contact", "mentions-legales", "conditions-generales-de-vente", "confidentialite"].map((path) => ({
+      url: `${base}/${path}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.4,
+    })),
     ...categories.map((c) => ({
       url: `${base}/boutique?categorie=${encodeURIComponent(c.slug)}`,
       changeFrequency: "daily" as const,

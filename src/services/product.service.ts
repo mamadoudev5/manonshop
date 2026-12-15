@@ -268,3 +268,14 @@ export async function productsByIds(ids: string[]): Promise<ProductSummary[]> {
     return product ? [product] : [];
   });
 }
+
+/** Produits « mis en avant » depuis l'admin (case « Mis en avant sur l'accueil »). Utilisé par l'accueil. */
+export async function featuredProducts(count: number): Promise<ProductSummary[]> {
+  const rows = await prisma.product.findMany({
+    where: { isActive: true, isFeatured: true },
+    select: cardSelect,
+    orderBy: { updatedAt: "desc" },
+    take: count,
+  });
+  return rows.map(toSummary);
+}

@@ -3,7 +3,7 @@ import { ProductCard } from "@/components/products/product-card";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { categories } from "@/lib/demo-data";
-import { latestProducts } from "@/services/product.service";
+import { featuredProducts } from "@/services/product.service";
 
 const promises = [
   { title: "Paiement à la livraison", text: "Payez en recevant votre colis." },
@@ -15,7 +15,7 @@ const promises = [
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const trending = await latestProducts(6);
+  const featured = await featuredProducts(6);
 
   return (
     <>
@@ -80,25 +80,23 @@ export default async function HomePage() {
         </Container>
       </section>
 
-      <section className="pt-12">
-        <Container>
-          <div className="mb-5 flex items-center justify-between">
-            <h2 className="text-2xl font-extrabold tracking-tight">Produits tendance</h2>
-            <Link href="/boutique" className="text-sm font-bold text-brand hover:underline">
-              Voir tout
-            </Link>
-          </div>
-          {trending.length === 0 ? (
-            <p className="text-muted">Le catalogue se remplit : revenez très bientôt.</p>
-          ) : (
+      {featured.length > 0 && (
+        <section className="pt-12">
+          <Container>
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="text-2xl font-extrabold tracking-tight">Sélection du moment</h2>
+              <Link href="/boutique" className="text-sm font-bold text-brand hover:underline">
+                Voir toute la boutique
+              </Link>
+            </div>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-              {trending.map((p) => (
+              {featured.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}
             </div>
-          )}
-        </Container>
-      </section>
+          </Container>
+        </section>
+      )}
 
       <section className="pt-12">
         <Container>

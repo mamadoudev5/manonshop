@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { escapeHtml, isTelegramConfigured, sendMessage } from "@/lib/telegram";
 import { loadOrder, orderKeyboard, orderText } from "@/services/telegram-format";
+import type { ContactInput } from "@/validators/contact.schema";
 
 async function activeAdmins() {
   return prisma.telegramAdmin.findMany({ where: { isActive: true }, select: { chatId: true } });
@@ -33,5 +34,24 @@ export async function notifyCustomerCancelled(orderNumber: string): Promise<void
     }
   } catch (error) {
     console.error("[telegram] notifyCustomerCancelled", error instanceof Error ? error.message : error);
+  }
+}
+
+/** Message envoyé depuis le formulaire de contact du site. */
+export async function notifyContactMessage(m: ContactInput): Promise<void> {
+  if (!isTelegramConfigured()) return;
+  try {
+    const text = [
+      "✉️ <b>Nouveau message (formulaire de contact)</b>",
+      "",
+      `👤 ${escapeHtml(m.name)}`,
+      `📞 ${escapeHtml(m.phone)}`,
+      ...(m.email ? [`📧 ${escapeHtml(m.email)}`] : []),
+      "",
+      escapeHtml(m.message),
+    ].join("\n");
+    for (const admin of await activeAdmins()) await sendMessage(admin.chatId, text);
+  } catch (error) {
+    console.error("[telegram] notifyContactMessage", error instanceof Error ? error.message : error);
   }
 }
