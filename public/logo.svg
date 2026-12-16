@@ -1,1 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 40" role="img" aria-label="ManonShop"><text x="0" y="29" font-family="Georgia, serif" font-size="28" fill="#14110f">Manon<tspan fill="#b4532a">Shop</tspan></text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 100" role="img" aria-label="ManonShop">
+  <defs>
+    <linearGradient id="ms-bag" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 3) scale(1.48)">
+    <path d="M23 25V19a9 9 0 0 1 18 0v6" fill="none" stroke="#0b1f4d" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M13 24h38l3 28a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="url(#ms-bag)"/>
+    <path d="M21 50V32h4.2L32 42l6.8-10H43v18h-4.2V39.5L32 49l-6.8-9.5V50z" fill="#fff"/>
+  </g>
+  <text x="100" y="68" font-family="Arial, Helvetica, sans-serif" font-size="56" font-weight="800" letter-spacing="-2">
+    <tspan fill="#0b1f4d">Manon</tspan><tspan fill="#2563eb">Shop</tspan>
+  </text>
+</svg>

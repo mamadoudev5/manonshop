@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Container } from "@/components/ui/container";
+import { Logo } from "@/components/ui/logo";
 import { categories } from "@/lib/demo-data";
 
 const link = "text-white/70 hover:text-white";
@@ -10,7 +11,7 @@ export function Footer() {
       <Container className="py-12">
         <div className="flex flex-wrap justify-between gap-10">
           <div className="max-w-xs">
-            <p className="text-2xl font-extrabold">ManonShop</p>
+            <Logo light />
             <p className="mt-3 text-sm leading-relaxed text-white/70">
               Gadgets et électronique au Mali. Paiement à la livraison.
             </p>

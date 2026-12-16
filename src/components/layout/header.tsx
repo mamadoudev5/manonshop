@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Container } from "@/components/ui/container";
 import { CartBadge } from "@/components/cart/cart-badge";
 import { HeartIcon, MenuIcon, SearchIcon, UserIcon } from "@/components/ui/icons";
+import { Logo } from "@/components/ui/logo";
 import { categories } from "@/lib/demo-data";
 
 const iconLink =
@@ -11,12 +12,7 @@ export function Header() {
   return (
     <header className="border-b border-line bg-white">
       <Container className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
-        <Link href="/" className="flex flex-col leading-none">
-          <span className="text-2xl font-extrabold tracking-tight text-brand">
-            Manon<span className="text-navy">Shop</span>
-          </span>
-          <span className="mt-1 text-[11px] text-muted">Gadgets et électronique</span>
-        </Link>
+        <Logo />
 
         <form
           action="/boutique"
