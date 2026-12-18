@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { categories } from "@/lib/demo-data";
+import { listCategories } from "@/services/category.service";
 import { SITE_URL } from "@/lib/site";
 import { prisma } from "@/lib/prisma";
 
@@ -9,6 +9,7 @@ export const revalidate = 3600;
 const base = SITE_URL;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const categories = await listCategories();
   const pages: MetadataRoute.Sitemap = [
     { url: `${base}/`, changeFrequency: "daily", priority: 1 },
     { url: `${base}/boutique`, changeFrequency: "daily", priority: 0.9 },

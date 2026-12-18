@@ -1,42 +1,22 @@
 import Link from "next/link";
 import { Container } from "@/components/ui/container";
 import { CartBadge } from "@/components/cart/cart-badge";
-import { HeartIcon, MenuIcon, SearchIcon, UserIcon } from "@/components/ui/icons";
+import { HeaderSearch } from "@/components/layout/header-search";
+import { HeartIcon, MenuIcon, UserIcon } from "@/components/ui/icons";
 import { Logo } from "@/components/ui/logo";
-import { categories } from "@/lib/demo-data";
+import { listCategories } from "@/services/category.service";
 
 const iconLink =
   "flex h-11 w-11 items-center justify-center rounded-full text-navy transition-colors hover:bg-soft hover:text-brand";
 
-export function Header() {
+export async function Header() {
+  const categories = await listCategories();
   return (
     <header className="border-b border-line bg-white">
       <Container className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
         <Logo />
 
-        <form
-          action="/boutique"
-          role="search"
-          className="order-last flex h-12 w-full items-center rounded-full border border-line bg-soft pl-5 pr-1.5 md:order-none md:mx-auto md:w-auto md:flex-1 md:max-w-xl"
-        >
-          <label htmlFor="header-search" className="sr-only">
-            Rechercher un produit
-          </label>
-          <input
-            id="header-search"
-            name="q"
-            type="search"
-            placeholder="Rechercher un gadget, un accessoire..."
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
-          />
-          <button
-            type="submit"
-            aria-label="Lancer la recherche"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-white transition-colors hover:bg-brand-dark"
-          >
-            <SearchIcon className="h-4 w-4" />
-          </button>
-        </form>
+        <HeaderSearch />
 
         <nav aria-label="Compte et panier" className="ml-auto flex items-center gap-1 md:ml-0">
           <Link href="/compte" aria-label="Mon compte" className={iconLink}>

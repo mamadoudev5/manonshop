@@ -19,6 +19,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
               <Link href="/admin/commandes" className={link}>Commandes</Link>
               <Link href="/admin/produits" className={link}>Produits</Link>
+              <Link href="/admin/avis" className={link}>Avis</Link>
               {isAdmin && <Link href="/admin/coupons" className={link}>Coupons</Link>}
               {isAdmin && <Link href="/admin/livraison" className={link}>Livraison</Link>}
               {isAdmin && <Link href="/admin/categories" className={link}>Catégories</Link>}

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/admin";
 import { logEvent } from "@/lib/audit";
@@ -25,6 +25,7 @@ function parse(formData: FormData) {
 }
 
 function refresh() {
+  revalidateTag("categories");
   revalidatePath("/admin/categories");
   revalidatePath("/boutique");
   revalidatePath("/");

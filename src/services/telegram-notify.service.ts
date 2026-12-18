@@ -55,3 +55,23 @@ export async function notifyContactMessage(m: ContactInput): Promise<void> {
     console.error("[telegram] notifyContactMessage", error instanceof Error ? error.message : error);
   }
 }
+
+/** Nouvel avis client, à valider dans l'administration. */
+export async function notifyNewReview(productId: string, rating: number): Promise<void> {
+  if (!isTelegramConfigured()) return;
+  try {
+    const product = await prisma.product.findUnique({
+      where: { id: productId },
+      select: { name: true },
+    });
+    const text = `⭐ <b>Nouvel avis à valider</b>\n\n${escapeHtml(product?.name ?? "Produit")} : ${"★".repeat(rating)}${"☆".repeat(5 - rating)}\nÀ modérer dans l'administration, rubrique Avis.`;
+    for (const admin of await activeAdmins()) {
+      await sendMessage(admin.chatId, text);
+    }
+  } catch (error) {
+    console.error(
+      "[telegram] notifyNewReview",
+      error instanceof Error ? error.message : error,
+    );
+  }
+}

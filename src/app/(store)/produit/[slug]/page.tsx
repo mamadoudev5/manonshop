@@ -3,13 +3,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
-import { FavoriteButton } from "@/components/products/favorite-button";
 import { ProductCard } from "@/components/products/product-card";
+import { FavoriteButton } from "@/components/products/favorite-button";
+import { ReviewsSection } from "@/components/products/reviews-section";
+import { Stars } from "@/components/products/stars";
 import { Container } from "@/components/ui/container";
 import { auth } from "@/lib/auth";
 import { formatFCFA } from "@/lib/utils";
 import { isFavorite } from "@/services/favorite.service";
 import { getProductBySlug, relatedProducts } from "@/services/product.service";
+import { productReviews, reviewEligibility } from "@/services/review.service";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -29,9 +32,12 @@ export default async function ProductPage({ params }: Props) {
   if (!product) notFound();
 
   const session = await auth();
-  const [related, favorite] = await Promise.all([
+  const userId = session?.user?.id ?? null;
+  const [related, favorite, reviewData, eligibility] = await Promise.all([
     relatedProducts(product.category.id, product.id),
-    session?.user?.id ? isFavorite(session.user.id, product.id) : Promise.resolve(false),
+    userId ? isFavorite(userId, product.id) : Promise.resolve(false),
+    productReviews(product.id),
+    reviewEligibility(userId, product.id),
   ]);
   const [main, ...others] = product.images;
   const onSale = product.compareAtPrice !== null && product.compareAtPrice > product.price;
@@ -44,8 +50,26 @@ export default async function ProductPage({ params }: Props) {
         ? { text: `Plus que ${product.stock} en stock`, className: "text-accent" }
         : { text: "En stock", className: "text-emerald-600" };
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    ...(main ? { image: main.url } : {}),
+    ...(product.description ? { description: product.description.slice(0, 300) } : {}),
+    offers: {
+      "@type": "Offer",
+      priceCurrency: "XOF",
+      price: product.price,
+      availability: product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    },
+    ...(reviewData.count > 0
+      ? { aggregateRating: { "@type": "AggregateRating", ratingValue: Number(reviewData.average.toFixed(1)), reviewCount: reviewData.count } }
+      : {}),
+  };
+
   return (
     <Container className="py-10">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <nav className="mb-6 text-sm text-muted" aria-label="Fil d'Ariane">
         <Link href="/boutique" className="hover:text-brand">Boutique</Link> /{" "}
         <Link href={`/boutique?categorie=${product.category.slug}`} className="hover:text-brand">{product.category.name}</Link>
@@ -85,6 +109,13 @@ export default async function ProductPage({ params }: Props) {
               </>
             )}
           </p>
+          {reviewData.count > 0 && (
+            <a href="#avis" className="mt-3 flex items-center gap-2 text-sm">
+              <Stars value={reviewData.average} className="text-lg" />
+              <span className="font-semibold text-navy">{reviewData.average.toFixed(1).replace(".", ",")}</span>
+              <span className="text-muted">({reviewData.count} avis)</span>
+            </a>
+          )}
           <p className={`mt-3 text-sm font-semibold ${stockLabel.className}`}>{stockLabel.text}</p>
 
           <AddToCartButton productId={product.id} stock={product.stock} />
@@ -98,6 +129,15 @@ export default async function ProductPage({ params }: Props) {
           )}
         </div>
       </div>
+
+      <ReviewsSection
+        productId={product.id}
+        slug={product.slug}
+        reviews={reviewData.reviews}
+        average={reviewData.average}
+        count={reviewData.count}
+        eligibility={eligibility}
+      />
 
       {related.length > 0 && (
         <section className="mt-16">

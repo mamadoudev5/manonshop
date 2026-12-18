@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Container } from "@/components/ui/container";
 import { Logo } from "@/components/ui/logo";
-import { categories } from "@/lib/demo-data";
+import { listCategories } from "@/services/category.service";
 
 const link = "text-white/70 hover:text-white";
 
-export function Footer() {
+export async function Footer() {
+  const categories = await listCategories();
   return (
     <footer className="mt-16 bg-navy text-white">
       <Container className="py-12">

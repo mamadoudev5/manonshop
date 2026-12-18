@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ProductCard } from "@/components/products/product-card";
 import { Container } from "@/components/ui/container";
-import { categories } from "@/lib/demo-data";
+import { listCategories } from "@/services/category.service";
 import { cn } from "@/lib/utils";
 import { listProducts, type SortKey } from "@/services/product.service";
 
@@ -20,6 +20,7 @@ const sorts: { key: SortKey; label: string }[] = [
 
 export default async function BoutiquePage({ searchParams }: Props) {
   const { q, categorie, promo, tri, page } = await searchParams;
+  const categories = await listCategories();
   const sort = sorts.find((s) => s.key === tri)?.key ?? "nouveautes";
 
   const { products, total, page: current, pages } = await listProducts({

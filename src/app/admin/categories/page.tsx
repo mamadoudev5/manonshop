@@ -17,10 +17,6 @@ export default async function AdminCategoriesPage({ searchParams }: { searchPara
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-extrabold text-navy">Catégories</h1>
-      <p className="text-sm text-muted">
-        Attention : le menu et les boutons de filtre de la boutique utilisent encore une liste fixe. Une nouvelle catégorie est
-        utilisable dans les produits, mais n&apos;apparaît pas encore dans le menu.
-      </p>
       {ok && <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">Enregistré.</p>}
       {erreur && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{erreur}</p>}
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ProductCard } from "@/components/products/product-card";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-import { categories } from "@/lib/demo-data";
+import { listCategories } from "@/services/category.service";
 import { featuredProducts } from "@/services/product.service";
 
 const promises = [
@@ -15,7 +15,7 @@ const promises = [
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const featured = await featuredProducts(6);
+  const [featured, categories] = await Promise.all([featuredProducts(6), listCategories()]);
 
   return (
     <>
