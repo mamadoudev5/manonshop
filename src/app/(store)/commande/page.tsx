@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CheckoutForm } from "@/components/cart/checkout-form";
 import { Container } from "@/components/ui/container";
 import { auth } from "@/lib/auth";
+import { whatsappNumber } from "@/lib/whatsapp";
 import { getCheckoutDefaults, listDeliveryZones } from "@/services/order.service";
 
 export const metadata: Metadata = { title: "Commande", robots: { index: false } };
@@ -31,6 +32,7 @@ export default async function CheckoutPage() {
           idempotencyKey={crypto.randomUUID()}
           defaults={defaults}
           loggedIn={Boolean(userId)}
+          whatsappEnabled={whatsappNumber() !== null}
         />
       )}
     </Container>

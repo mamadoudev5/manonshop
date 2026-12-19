@@ -38,7 +38,11 @@ export async function getCheckoutDefaults(userId: string) {
 
 export type PlaceOrderResult = { ok: true; orderNumber: string } | { ok: false; message: string };
 
-export async function placeOrder(input: CheckoutInput, userId: string | null): Promise<PlaceOrderResult> {
+export async function placeOrder(
+  input: CheckoutInput,
+  userId: string | null,
+  channel: "web" | "whatsapp" = "web",
+): Promise<PlaceOrderResult> {
   // Double clic ou renvoi du formulaire : on renvoie la commande déjà créée.
   const existing = await prisma.order.findUnique({
     where: { idempotencyKey: input.idempotencyKey },
@@ -130,13 +134,13 @@ export async function placeOrder(input: CheckoutInput, userId: string | null): P
               shippingCity: zone.name,
               shippingNeighborhood: input.neighborhood,
               shippingDetails: input.details,
-              notes: input.notes,
+              notes: channel === "whatsapp" ? `📲 Commande passée via WhatsApp.${input.notes ? ` ${input.notes}` : ""}` : input.notes,
               items: { create: items },
               history: {
                 create: {
                   fromStatus: null,
                   toStatus: "PENDING",
-                  note: "Commande passée",
+                  note: channel === "whatsapp" ? "Commande passée (via WhatsApp)" : "Commande passée",
                   actor: userId ? `user:${userId}` : "system",
                 },
               },

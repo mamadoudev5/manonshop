@@ -13,8 +13,8 @@ export const SITE_INFO = {
   /** Téléphone affiché, ex. "+223 70 00 00 00". */
   phone: "+223 73 06 50 26",
   /** Numéro WhatsApp, chiffres seulement avec l'indicatif, ex. "22370000000". */
-  whatsapp: "22373065026",
-  hours: "24",
+  whatsapp: "22384639722",
+  hours: "",
   /** Nombre de jours pour signaler un produit défectueux ou non conforme. null = non précisé. */
   returnDays: null as number | null,
 };

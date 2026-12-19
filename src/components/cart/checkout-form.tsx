@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { checkCouponAction, placeOrderAction } from "@/app/(store)/commande/actions";
 import { FormMessage, inputClass, SubmitButton, TextField } from "@/components/ui/form";
 import { useCartPricing } from "@/hooks/use-cart-pricing";
@@ -13,9 +14,28 @@ type Props = {
   idempotencyKey: string;
   defaults: { name: string; phone: string; email: string; neighborhood: string; details: string };
   loggedIn: boolean;
+  whatsappEnabled: boolean;
 };
 
-export function CheckoutForm({ zones, idempotencyKey, defaults, loggedIn }: Props) {
+function WhatsAppSubmit() {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      name="channel"
+      value="whatsapp"
+      disabled={pending}
+      className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#128c4a] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#0e7a3f] disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 fill-current">
+        <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.3.4-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.2z" />
+      </svg>
+      {pending ? "Patientez…" : "Commander par WhatsApp"}
+    </button>
+  );
+}
+
+export function CheckoutForm({ zones, idempotencyKey, defaults, loggedIn, whatsappEnabled }: Props) {
   const [state, action] = useActionState(placeOrderAction, undefined);
   const { items, lines, subtotal, loading, failed, hasUnavailable } = useCartPricing();
   const [zoneId, setZoneId] = useState(state?.values?.deliveryZoneId ?? "");
@@ -185,6 +205,15 @@ export function CheckoutForm({ zones, idempotencyKey, defaults, loggedIn }: Prop
         {hasUnavailable && <p className="text-sm text-red-600">Un produit est en rupture. <Link href="/panier" className="font-bold underline">Modifier le panier</Link></p>}
         <div className={blocked ? "pointer-events-none opacity-50" : ""}>
           <SubmitButton>Confirmer la commande</SubmitButton>
+          {whatsappEnabled && (
+            <>
+              <p className="my-3 flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">ou</p>
+              <WhatsAppSubmit />
+              <p className="mt-2 text-center text-xs text-muted">
+                Votre commande est enregistrée, puis vous envoyez le message déjà préparé sur WhatsApp.
+              </p>
+            </>
+          )}
         </div>
       </aside>
     </form>

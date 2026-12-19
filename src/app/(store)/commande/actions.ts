@@ -7,6 +7,7 @@ import { auth } from "@/lib/auth";
 import { countRecent, logEvent } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { clientIp } from "@/lib/request";
+import { whatsappNumber } from "@/lib/whatsapp";
 import { priceCart } from "@/services/cart.service";
 import { evaluateCoupon, findCoupon, normalizeCouponCode } from "@/services/coupon.service";
 import { placeOrder } from "@/services/order.service";
@@ -61,7 +62,10 @@ export async function placeOrderAction(_prev: FormState, formData: FormData): Pr
     : null;
   const userId = user?.isActive ? user.id : null;
 
-  const result = await placeOrder(parsed.data, userId);
+  // Bouton « Commander par WhatsApp » : même commande, enregistrée comme venant de WhatsApp.
+  const channel = text(formData, "channel") === "whatsapp" && whatsappNumber() !== null ? "whatsapp" : "web";
+
+  const result = await placeOrder(parsed.data, userId, channel);
   if (!result.ok) return { error: result.message, values };
 
   // Notification Telegram après la réponse au client : un souci Telegram ne bloque jamais la commande.
@@ -76,7 +80,7 @@ export async function placeOrderAction(_prev: FormState, formData: FormData): Pr
     maxAge: 60 * 60,
     path: "/commande",
   });
-  redirect("/commande/confirmation");
+  redirect(channel === "whatsapp" ? "/commande/confirmation?canal=whatsapp" : "/commande/confirmation");
 }
 
 /** Aperçu d'un code promo sur le panier. La vraie vérification est refaite au moment de la commande. */
